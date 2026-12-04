@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Registration Form</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <section class="card" aria-labelledby="pageTitle">
+      <header class="card-header">
+        <h1 id="pageTitle">Student Registration Form</h1>
+        <p>Complete the fields below to register a student.</p>
+      </header>
+
+      <form id="studentForm" novalidate>
+        <div class="grid-2">
+          <div class="field">
+            <label for="firstName">First Name <span class="req">*</span></label>
+            <input
+              type="text"
+              id="firstName"
+              name="firstName"
+              placeholder="Enter first name (4–10 chars)"
+              required
+              autocomplete="given-name"
+            />
+            <div class="meta-row">
+              <span class="hint">Min 4, Max 10 characters</span>
+              <span class="counter" id="firstNameCounter">0 / 10</span>
+            </div>
+            <p class="error" id="firstNameError" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="lastName">Last Name <span class="req">*</span></label>
+            <input
+              type="text"
+              id="lastName"
+              name="lastName"
+              placeholder="Enter last name (4–10 chars)"
+              required
+              autocomplete="family-name"
+            />
+            <div class="meta-row">
+              <span class="hint">Min 4, Max 10 characters</span>
+              <span class="counter" id="lastNameCounter">0 / 10</span>
+            </div>
+            <p class="error" id="lastNameError" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="nickName">Nick Name</label>
+            <input
+              type="text"
+              id="nickName"
+              name="nickName"
+              placeholder="Enter nick name"
+              autocomplete="nickname"
+            />
+          </div>
+
+          <div class="field">
+            <label for="email">Email <span class="req">*</span></label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="student@example.com"
+              required
+              autocomplete="email"
+            />
+            <p class="error" id="emailError" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <fieldset class="group-box" id="genderFieldset">
+            <legend>Gender <span class="req">*</span> <small>(Select one value only)</small></legend>
+            <div class="options-row">
+              <label class="option-chip">
+                <input type="radio" name="gender" value="Male" required />
+                <span>Male</span>
+              </label>
+              <label class="option-chip">
+                <input type="radio" name="gender" value="Female" />
+                <span>Female</span>
+              </label>
+              <label class="option-chip">
+                <input type="radio" name="gender" value="Other" />
+                <span>Other</span>
+              </label>
+            </div>
+          </fieldset>
+          <p class="error" id="genderError" role="alert"></p>
+        </div>
+
+        <div class="field">
+          <fieldset class="group-box">
+            <legend>Subjects <small>(Select one or more)</small></legend>
+            <div class="options-row">
+              <label class="option-chip">
+                <input type="checkbox" name="subjects" value="Mathematics" />
+                <span>Mathematics</span>
+              </label>
+              <label class="option-chip">
+                <input type="checkbox" name="subjects" value="Science" />
+                <span>Science</span>
+              </label>
+              <label class="option-chip">
+                <input type="checkbox" name="subjects" value="English" />
+                <span>English</span>
+              </label>
+              <label class="option-chip">
+                <input type="checkbox" name="subjects" value="Computer Science" />
+                <span>Computer Science</span>
+              </label>
+              <label class="option-chip">
+                <input type="checkbox" name="subjects" value="History" />
+                <span>History</span>
+              </label>
+              <label class="option-chip">
+                <input type="checkbox" name="subjects" value="Art" />
+                <span>Art</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="actions">
+          <button type="reset" class="btn btn-outline" id="resetBtn">Clear</button>
+          <button type="submit" class="btn btn-primary">Register</button>
+        </div>
+      </form>
+
+      <div id="summaryBox" class="summary-box hidden" aria-live="polite">
+        <h2>Student Registered</h2>
+        <dl id="summaryList"></dl>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById("studentForm");
+      const firstName = document.getElementById("firstName");
+      const lastName = document.getElementById("lastName");
+      const nickName = document.getElementById("nickName");
+      const email = document.getElementById("email");
+      const genderRadios = document.querySelectorAll('input[name="gender"]');
+      const subjectCheckboxes = document.querySelectorAll('input[name="subjects"]');
+      const resetBtn = document.getElementById("resetBtn");
+
+      const firstNameCounter = document.getElementById("firstNameCounter");
+      const lastNameCounter = document.getElementById("lastNameCounter");
+      const firstNameError = document.getElementById("firstNameError");
+      const lastNameError = document.getElementById("lastNameError");
+      const emailError = document.getElementById("emailError");
+      const genderError = document.getElementById("genderError");
+      const genderFieldset = document.getElementById("genderFieldset");
+      const summaryBox = document.getElementById("summaryBox");
+      const summaryList = document.getElementById("summaryList");
+
+      const ALLOWED_GENDERS = new Set(["Male", "Female", "Other"]);
+      const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+      function setError(inputEl, errorEl, message) {
+        errorEl.textContent = message;
+        if (inputEl) {
+          inputEl.classList.toggle("is-invalid", Boolean(message));
+          inputEl.setAttribute("aria-invalid", message ? "true" : "false");
+        }
+      }
+
+      function validateName(inputEl, errorEl, label) {
+        const value = inputEl.value.trim();
+        if (!value) {
+          setError(inputEl, errorEl, label + " is required.");
+          return false;
+        }
+        if (value.length < 4) {
+          setError(inputEl, errorEl, label + " must be at least 4 characters.");
+          return false;
+        }
+        if (value.length > 10) {
+          setError(inputEl, errorEl, label + " must be at most 10 characters.");
+          return false;
+        }
+        setError(inputEl, errorEl, "");
+        return true;
+      }
+
+      function validateEmail() {
+        const value = email.value.trim();
+        if (!value) {
+          setError(email, emailError, "Email is required.");
+          return false;
+        }
+        if (!EMAIL_PATTERN.test(value)) {
+          setError(email, emailError, "Please enter a valid email address.");
+          return false;
+        }
+        setError(email, emailError, "");
+        return true;
+      }
+
+      function getSelectedGender() {
+        const checked = Array.from(genderRadios).filter((r) => r.checked);
+        if (checked.length !== 1 || !ALLOWED_GENDERS.has(checked[0].value)) {
+          return null;
+        }
+        return checked[0].value;
+      }
+
+      function validateGender() {
+        const value = getSelectedGender();
+        if (!value) {
+          genderError.textContent = "Please select one gender only.";
+          genderFieldset.classList.add("is-invalid");
+          return false;
+        }
+        genderError.textContent = "";
+        genderFieldset.classList.remove("is-invalid");
+        return true;
+      }
+
+      function updateCounter(inputEl, counterEl) {
+        const len = inputEl.value.trim().length;
+        counterEl.textContent = len + " / 10";
+        counterEl.classList.toggle("over-limit", len > 10);
+      }
+
+      firstName.addEventListener("input", function () {
+        updateCounter(firstName, firstNameCounter);
+        if (firstNameError.textContent || firstName.value.trim().length > 10) {
+          validateName(firstName, firstNameError, "First Name");
+        }
+      });
+
+      lastName.addEventListener("input", function () {
+        updateCounter(lastName, lastNameCounter);
+        if (lastNameError.textContent || lastName.value.trim().length > 10) {
+          validateName(lastName, lastNameError, "Last Name");
+        }
+      });
+
+      firstName.addEventListener("blur", function () {
+        validateName(firstName, firstNameError, "First Name");
+      });
+
+      lastName.addEventListener("blur", function () {
+        validateName(lastName, lastNameError, "Last Name");
+      });
+
+      email.addEventListener("input", function () {
+        if (emailError.textContent) {
+          validateEmail();
+        }
+      });
+
+      email.addEventListener("blur", validateEmail);
+
+      genderRadios.forEach(function (radio) {
+        radio.addEventListener("change", validateGender);
+      });
+
+      resetBtn.addEventListener("click", function () {
+        setTimeout(function () {
+          updateCounter(firstName, firstNameCounter);
+          updateCounter(lastName, lastNameCounter);
+          setError(firstName, firstNameError, "");
+          setError(lastName, lastNameError, "");
+          setError(email, emailError, "");
+          genderError.textContent = "";
+          genderFieldset.classList.remove("is-invalid");
+          summaryBox.classList.add("hidden");
+          summaryList.innerHTML = "";
+        }, 0);
+      });
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const validFirst = validateName(firstName, firstNameError, "First Name");
+        const validLast = validateName(lastName, lastNameError, "Last Name");
+        const validEmail = validateEmail();
+        const validGender = validateGender();
+
+        if (!validFirst || !validLast || !validEmail || !validGender) {
+          summaryBox.classList.add("hidden");
+          return;
+        }
+
+        const chosenSubjects = Array.from(subjectCheckboxes)
+          .filter((cb) => cb.checked)
+          .map((cb) => cb.value);
+
+        const rows = [
+          ["First Name", firstName.value.trim()],
+          ["Last Name", lastName.value.trim()],
+          ["Nick Name", nickName.value.trim() || "—"],
+          ["Gender", getSelectedGender()],
+          ["Email", email.value.trim()],
+          ["Subjects", chosenSubjects.length ? chosenSubjects.join(", ") : "None selected"],
+        ];
+
+        summaryList.innerHTML = "";
+        rows.forEach(function ([label, value]) {
+          const dt = document.createElement("dt");
+          dt.textContent = label;
+          const dd = document.createElement("dd");
+          dd.textContent = value;
+          summaryList.appendChild(dt);
+          summaryList.appendChild(dd);
+        });
+
+        summaryBox.classList.remove("hidden");
+      });
+    })();
+  </script>
+</body>
+</html>
